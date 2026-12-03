@@ -53,7 +53,7 @@ const serial = async (
         let temperatura = parseFloat(valores[0]);
 
         if (temperatura < 26)
-            temperatura = temperatura - 43;
+            temperatura = temperatura - 48;
         else if (temperatura < 100){
             temperatura = temperatura - 43;
         } 
