@@ -3,89 +3,70 @@ var database = require("../database/config");
 // título e viagem
 function buscarDados(idConteiner) {
     var instrucaoSql = `
-        SELECT c.codigo_identificacao, v.local_origem, v.local_destino,
-               DATE_FORMAT(v.dt_inicio, '%d/%m/%Y') AS dt_inicio,
-               DATE_FORMAT(v.dt_final, '%d/%m/%Y') AS dt_final
-        FROM conteiner c
-        JOIN viagem v ON c.fk_viagem = v.id
-        WHERE c.id = ?;
+        SELECT codigo_identificacao, local_origem, local_destino, dt_inicio, dt_final
+        FROM vw_conteiner_viagem
+        WHERE id_conteiner = ?;
     `;
     return database.executar(instrucaoSql, [idConteiner]);
 }
 
-// temperatura atual (a leitura mais nova)
+// temperatura atual
 function buscarAtual(idConteiner) {
     var instrucaoSql = `
-        SELECT l.temperatura
-        FROM leitura l
-        JOIN sensor s ON l.fk_sensor = s.id
-        WHERE s.fk_conteiner = ?
-        ORDER BY l.id DESC LIMIT 1;
+        SELECT temperatura
+        FROM vw_temperatura_atual
+        WHERE id_conteiner = ?;
     `;
     return database.executar(instrucaoSql, [idConteiner]);
 }
 
-// tempo fora do limite: cada leitura acima de -18 vale 15 minutos
+// tempo fora do limite
 function buscarTempoFora(idConteiner) {
     var instrucaoSql = `
-        SELECT SEC_TO_TIME(COUNT(*) * 15 * 60) AS tempo
-        FROM leitura l
-        JOIN sensor s ON l.fk_sensor = s.id
-        WHERE s.fk_conteiner = ? AND l.temperatura > -18;
+        SELECT tempo
+        FROM vw_tempo_fora
+        WHERE id_conteiner = ?;
     `;
     return database.executar(instrucaoSql, [idConteiner]);
 }
 
-// maior desvio: a maior temperatura acima de -18
+// maior desvio
 function buscarMaiorDesvio(idConteiner) {
     var instrucaoSql = `
-        SELECT MAX(l.temperatura) AS pico,
-               MAX(l.temperatura) + 18 AS desvio
-        FROM leitura l
-        JOIN sensor s ON l.fk_sensor = s.id
-        WHERE s.fk_conteiner = ? AND l.temperatura > -18;
+        SELECT pico, desvio
+        FROM vw_maior_desvio
+        WHERE id_conteiner = ?;
     `;
     return database.executar(instrucaoSql, [idConteiner]);
 }
 
-// gráfico: últimas 10 leituras; cada uma vale 15 minutos a partir da primeira
+// gráfico: últimas 10 leituras
 function buscarGrafico(idConteiner) {
     var instrucaoSql = `
-        SELECT * FROM (
-            SELECT l.id, l.temperatura,
-                   DATE_FORMAT(
-                       DATE_ADD(MIN(l.dt_hora) OVER (),
-                                INTERVAL (ROW_NUMBER() OVER (ORDER BY l.id) - 1) * 15 MINUTE),
-                       '%H:%i') AS horario
-            FROM leitura l
-            JOIN sensor s ON l.fk_sensor = s.id
-            WHERE s.fk_conteiner = ?
-        ) AS todas
+        SELECT id, temperatura, horario
+        FROM vw_grafico
+        WHERE id_conteiner = ?
         ORDER BY id DESC LIMIT 10;
     `;
     return database.executar(instrucaoSql, [idConteiner]);
 }
 
-// histórico: últimas 10 leituras (e, se vier uma data, só daquele dia)
+// histórico (se vier uma data, só daquele dia)
 function buscarHistorico(idConteiner, data) {
     var instrucaoSql = `
-        SELECT DATE_FORMAT(l.dt_hora, '%d/%m/%Y') AS data,
-               DATE_FORMAT(l.dt_hora, '%H:%i:%s') AS hora,
-               l.temperatura,
-               IF(l.temperatura > -18, 'Atenção', 'Normal') AS status
-        FROM leitura l
-        JOIN sensor s ON l.fk_sensor = s.id
-        WHERE s.fk_conteiner = ? AND l.dt_hora LIKE ?
-        ORDER BY l.id DESC;
+        SELECT data, hora, temperatura, status
+        FROM vw_historico
+        WHERE id_conteiner = ? AND dt_hora LIKE ?
+        ORDER BY id DESC;
     `;
     return database.executar(instrucaoSql, [idConteiner, data + '%']);
 }
 
 module.exports = {
-    buscarDados, 
-    buscarAtual, 
+    buscarDados,
+    buscarAtual,
     buscarTempoFora,
-    buscarMaiorDesvio, 
-    buscarGrafico, 
+    buscarMaiorDesvio,
+    buscarGrafico,
     buscarHistorico
 };
