@@ -8,22 +8,22 @@ var consultaBase = `
         c.codigo_identificacao,
         v.local_origem,
         v.local_destino,
-        ultima.temperatura_sensor,
+        ultima.temperatura,
         DATE_FORMAT(ultima.dt_hora, '%d/%m/%Y %H:%i:%s') AS dt_hora,
         CASE
             WHEN ultima.dt_hora IS NULL THEN 'Sem conexão'
-            WHEN ultima.status_sensor <> 'Ativo' THEN 'Sem conexão'
+            WHEN ultima.statuss <> 'Ativo' THEN 'Sem conexão'
             WHEN ultima.dt_hora < DATE_SUB(NOW(), INTERVAL 15 MINUTE) THEN 'Sem conexão'
-            WHEN ultima.temperatura_sensor > -18 THEN 'Em alerta'
+            WHEN ultima.temperatura > -18 THEN 'Em alerta'
             ELSE 'Normal'
         END AS status_atual
     FROM conteiner c
     LEFT JOIN viagem v ON c.fk_viagem = v.id
     LEFT JOIN (
-        SELECT s.fk_conteiner, s.status_sensor, l.temperatura_sensor, l.dt_hora
+        SELECT s.fk_conteiner, s.statuss, l.temperatura, l.dt_hora
         FROM sensor s
-        LEFT JOIN leitura_sensor l ON l.id = (
-            SELECT MAX(l2.id) FROM leitura_sensor l2 WHERE l2.fk_sensor = s.id
+        LEFT JOIN leitura l ON l.id = (
+            SELECT MAX(l2.id) FROM leitura l2 WHERE l2.fk_sensor = s.id
         )
     ) AS ultima ON ultima.fk_conteiner = c.id
     WHERE c.fk_empresa = ?
@@ -58,11 +58,11 @@ function buscarNotificacoes(idEmpresa) {
         SELECT a.id,
                IF(a.fk_tipo_alerta = 4, 'normalizacao', 'alerta') AS tipo,
                c.codigo_identificacao AS codigo,
-               l.temperatura_sensor AS temperatura,
+               l.temperatura AS temperatura,
                DATE_FORMAT(a.dt_hora, '%d/%m/%Y %H:%i:%s') AS data,
                a.status_visto AS visto
         FROM alerta a
-        JOIN leitura_sensor l ON a.fk_leitura = l.id
+        JOIN leitura l ON a.fk_leitura = l.id
         JOIN sensor s ON l.fk_sensor = s.id
         JOIN conteiner c ON s.fk_conteiner = c.id
         WHERE c.fk_empresa = ?
@@ -79,16 +79,16 @@ function gerarAlertas(idEmpresa) {
         SELECT l.id, 1
         FROM sensor s
         JOIN conteiner c ON s.fk_conteiner = c.id
-        JOIN leitura_sensor l ON l.id = (
-            SELECT MAX(l3.id) FROM leitura_sensor l3 WHERE l3.fk_sensor = s.id
+        JOIN leitura l ON l.id = (
+            SELECT MAX(l3.id) FROM leitura l3 WHERE l3.fk_sensor = s.id
         )
         WHERE c.fk_empresa = ?
-          AND l.temperatura_sensor > -18
+          AND l.temperatura > -18
           AND l.dt_hora >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)
           AND IFNULL((
                 SELECT a2.fk_tipo_alerta
                 FROM alerta a2
-                JOIN leitura_sensor l2 ON a2.fk_leitura = l2.id
+                JOIN leitura l2 ON a2.fk_leitura = l2.id
                 WHERE l2.fk_sensor = s.id
                 ORDER BY a2.id DESC LIMIT 1
               ), 0) <> 1;
@@ -103,16 +103,16 @@ function gerarNormalizacoes(idEmpresa) {
         SELECT l.id, 4
         FROM sensor s
         JOIN conteiner c ON s.fk_conteiner = c.id
-        JOIN leitura_sensor l ON l.id = (
-            SELECT MAX(l3.id) FROM leitura_sensor l3 WHERE l3.fk_sensor = s.id
+        JOIN leitura l ON l.id = (
+            SELECT MAX(l3.id) FROM leitura l3 WHERE l3.fk_sensor = s.id
         )
         WHERE c.fk_empresa = ?
-          AND l.temperatura_sensor <= -18
+          AND l.temperatura <= -18
           AND l.dt_hora >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)
           AND IFNULL((
                 SELECT a2.fk_tipo_alerta
                 FROM alerta a2
-                JOIN leitura_sensor l2 ON a2.fk_leitura = l2.id
+                JOIN leitura l2 ON a2.fk_leitura = l2.id
                 WHERE l2.fk_sensor = s.id
                 ORDER BY a2.id DESC LIMIT 1), 0) = 1;
     `;
@@ -137,4 +137,3 @@ module.exports = {
     buscarNotificacoes,
     marcarVisto
 };
-
