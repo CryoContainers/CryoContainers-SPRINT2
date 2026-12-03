@@ -138,7 +138,7 @@ INSERT INTO tipo_alerta (nome_alerta, descricao) VALUES
 ('Normalizacao', 'Temperatura voltou ao limite');
 
 -- 9) alerta
-INSERT INTO alerta (dt_hora, situacao, fk_leitura, fk_tipo_alerta) VALUES
+INSERT INTO alerta (dt_hora, status_visto, fk_leitura, fk_tipo_alerta) VALUES
 ('2026-10-10 08:10:30', 0, 3, 1),
 ('2026-10-12 09:00:30', 1, 4, 2),
 ('2026-10-12 09:05:30', 0, 5, 2),
