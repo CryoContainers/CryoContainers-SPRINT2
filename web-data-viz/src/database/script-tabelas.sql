@@ -112,13 +112,6 @@ INSERT INTO conteiner (codigo_identificacao, fk_empresa, fk_viagem) VALUES
 ('MAEU9988776', 3, 3),
 ('CMAU5544332', 4, 4);
 
--- 5) carga (uma por conteiner)
-INSERT INTO carga (temp_ideal_min, temp_ideal_max, temp_critica, fk_conteiner) VALUES
-(-20.00, -15.00, -10.00, 1),
-(2.00, 8.00, 12.00, 2),
-(-22.00, -18.00, -12.00, 3),
-(2.00, 6.00, 10.00, 4);
-
 -- 6) sensor (ids 1 a 4)
 INSERT INTO sensor (tipo, statuss, fk_conteiner) VALUES
 ('Temp', 'Ativo', 1),
