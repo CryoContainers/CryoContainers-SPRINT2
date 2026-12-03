@@ -120,7 +120,7 @@ INSERT INTO carga (temp_ideal_min, temp_ideal_max, temp_critica, fk_conteiner) V
 (2.00, 6.00, 10.00, 4);
 
 -- 6) sensor (ids 1 a 4)
-INSERT INTO sensor (tipo, status_sensor, fk_conteiner) VALUES
+INSERT INTO sensor (tipo, statuss, fk_conteiner) VALUES
 ('Temp', 'Ativo', 1),
 ('Temp', 'Ativo', 2),
 ('Temp', 'Inativo', 3),
@@ -145,7 +145,7 @@ INSERT INTO tipo_alerta (nome_alerta, descricao) VALUES
 ('Normalizacao', 'Temperatura voltou ao limite');
 
 -- 9) alerta
-INSERT INTO alerta (dt_hora, status_visto, fk_leitura, fk_tipo_alerta) VALUES
+INSERT INTO alerta (dt_hora, situacao, fk_leitura, fk_tipo_alerta) VALUES
 ('2026-10-10 08:10:30', 0, 3, 1),
 ('2026-10-12 09:00:30', 1, 4, 2),
 ('2026-10-12 09:05:30', 0, 5, 2),
