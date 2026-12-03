@@ -49,7 +49,7 @@ CREATE TABLE sensor (
     tipo VARCHAR(10),
     statuss VARCHAR(15) DEFAULT 'Inativo',
     fk_conteiner INT NOT NULL,
-    CONSTRAINT ckStatus_sensor CHECK (status_sensor IN ('Inativo', 'Ativo')),
+    CONSTRAINT ckStatus_sensor CHECK (statuss IN ('Inativo', 'Ativo')),
     CONSTRAINT ckFK_conteiner_sensor FOREIGN KEY (fk_conteiner)
     REFERENCES conteiner (id)
 );
@@ -147,15 +147,6 @@ INSERT INTO alerta (dt_hora, status_visto, fk_leitura, fk_tipo_alerta) VALUES
 
 SELECT * FROM conteiner;
 
-CREATE USER 'inserirDadosTemperatura'@'%' IDENTIFIED BY 'inserirDadosTemperatura';
-GRANT INSERT, SELECT ON MONITORAMENTO.leitura TO 'inserirDadosTemperatura'@'%';
-FLUSH PRIVILEGES;
-
-INSERT INTO leitura (temperatura, fk_sensor) VALUES 
-(-29, 1);
-
-INSERT INTO leitura (temperatura, fk_sensor) VALUES (-20, 1);
-
 -- Views da dashboard específica
 
 CREATE OR REPLACE VIEW vw_conteiner_status AS
@@ -231,9 +222,6 @@ JOIN leitura l ON l.id = (
     SELECT MAX(l3.id) FROM leitura l3 WHERE l3.fk_sensor = s.id
 );
 
--- ---------------------------------------------------------------------
--- 1.2 Dashboard especifica
--- ---------------------------------------------------------------------
 
 -- buscarDados
 CREATE OR REPLACE VIEW vw_conteiner_viagem AS
@@ -301,11 +289,6 @@ SELECT s.fk_conteiner AS id_conteiner,
        IF(l.temperatura > -18, 'Atenção', 'Normal') AS status
 FROM leitura l
 JOIN sensor s ON l.fk_sensor = s.id;
-
-
--- =====================================================================
--- PARTE 2: VIEWS DOS DEMAIS SELECTS DO SCRIPT (SEPARADO DOS MODELS)
--- =====================================================================
 
 -- SELECT * FROM conteiner;
 CREATE OR REPLACE VIEW vw_conteiner AS
