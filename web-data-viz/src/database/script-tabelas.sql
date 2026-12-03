@@ -148,7 +148,7 @@ INSERT INTO alerta (dt_hora, situacao, fk_leitura, fk_tipo_alerta) VALUES
 SELECT * FROM conteiner;
 
 CREATE USER 'inserirDadosTemperatura'@'%' IDENTIFIED BY 'inserirDadosTemperatura';
-GRANT INSERT, SELECT ON MONITORAMENTO.leitura_sensor TO 'inserirDadosTemperatura'@'%';
+GRANT INSERT, SELECT ON MONITORAMENTO.leitura TO 'inserirDadosTemperatura'@'%';
 FLUSH PRIVILEGES;
 
 INSERT INTO leitura (temperatura_sensor, fk_sensor) VALUES 
