@@ -155,3 +155,70 @@ INSERT INTO leitura (temperatura, fk_sensor) VALUES
 (-29, 1);
 
 INSERT INTO leitura (temperatura, fk_sensor) VALUES (-20, 1);
+
+-- buscarDados
+CREATE OR REPLACE VIEW vw_conteiner_viagem AS
+SELECT c.id AS id_conteiner,
+       c.codigo_identificacao,
+       v.local_origem,
+       v.local_destino,
+       DATE_FORMAT(v.dt_inicio, '%d/%m/%Y') AS dt_inicio,
+       DATE_FORMAT(v.dt_final, '%d/%m/%Y') AS dt_final
+FROM conteiner c
+JOIN viagem v ON c.fk_viagem = v.id;
+
+-- buscarAtual (leitura mais nova de cada contêiner)
+CREATE OR REPLACE VIEW vw_temperatura_atual AS
+SELECT s.fk_conteiner AS id_conteiner,
+       l.temperatura
+FROM leitura l
+JOIN sensor s ON l.fk_sensor = s.id
+WHERE l.id = (
+    SELECT MAX(l2.id)
+    FROM leitura l2
+    JOIN sensor s2 ON l2.fk_sensor = s2.id
+    WHERE s2.fk_conteiner = s.fk_conteiner
+);
+
+-- buscarTempoFora (cada leitura acima de -18 vale 15 minutos)
+CREATE OR REPLACE VIEW vw_tempo_fora AS
+SELECT c.id AS id_conteiner,
+       SEC_TO_TIME(COUNT(l.id) * 15 * 60) AS tempo
+FROM conteiner c
+LEFT JOIN sensor s ON s.fk_conteiner = c.id
+LEFT JOIN leitura l ON l.fk_sensor = s.id AND l.temperatura > -18
+GROUP BY c.id;
+
+-- buscarMaiorDesvio
+CREATE OR REPLACE VIEW vw_maior_desvio AS
+SELECT c.id AS id_conteiner,
+       MAX(l.temperatura) AS pico,
+       MAX(l.temperatura) + 18 AS desvio
+FROM conteiner c
+LEFT JOIN sensor s ON s.fk_conteiner = c.id
+LEFT JOIN leitura l ON l.fk_sensor = s.id AND l.temperatura > -18
+GROUP BY c.id;
+
+-- buscarGrafico (cada leitura vale 15 minutos a partir da primeira do contêiner)
+CREATE OR REPLACE VIEW vw_grafico AS
+SELECT s.fk_conteiner AS id_conteiner,
+       l.id,
+       l.temperatura,
+       DATE_FORMAT(
+           DATE_ADD(MIN(l.dt_hora) OVER (PARTITION BY s.fk_conteiner),
+                    INTERVAL (ROW_NUMBER() OVER (PARTITION BY s.fk_conteiner ORDER BY l.id) - 1) * 15 MINUTE),
+           '%H:%i') AS horario
+FROM leitura l
+JOIN sensor s ON l.fk_sensor = s.id;
+
+-- buscarHistorico
+CREATE OR REPLACE VIEW vw_historico AS
+SELECT s.fk_conteiner AS id_conteiner,
+       l.id,
+       l.dt_hora,
+       DATE_FORMAT(l.dt_hora, '%d/%m/%Y') AS data,
+       DATE_FORMAT(l.dt_hora, '%H:%i:%s') AS hora,
+       l.temperatura,
+       IF(l.temperatura > -18, 'Atenção', 'Normal') AS status
+FROM leitura l
+JOIN sensor s ON l.fk_sensor = s.id;
