@@ -151,7 +151,7 @@ CREATE USER 'inserirDadosTemperatura'@'%' IDENTIFIED BY 'inserirDadosTemperatura
 GRANT INSERT, SELECT ON MONITORAMENTO.leitura_sensor TO 'inserirDadosTemperatura'@'%';
 FLUSH PRIVILEGES;
 
-INSERT INTO leitura_sensor (temperatura_sensor, fk_sensor) VALUES 
+INSERT INTO leitura (temperatura_sensor, fk_sensor) VALUES 
 (-29, 1);
 
-INSERT INTO leitura_sensor (temperatura_sensor, fk_sensor) VALUES (-20, 1);
+INSERT INTO leitura (temperatura_sensor, fk_sensor) VALUES (-20, 1);
