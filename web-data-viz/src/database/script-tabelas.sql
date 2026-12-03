@@ -158,6 +158,83 @@ INSERT INTO leitura (temperatura, fk_sensor) VALUES (-20, 1);
 
 -- Views da dashboard específica
 
+CREATE OR REPLACE VIEW vw_conteiner_status AS
+SELECT
+    c.id,
+    c.fk_empresa,
+    c.codigo_identificacao,
+    v.local_origem,
+    v.local_destino,
+    ultima.temperatura,
+    DATE_FORMAT(ultima.dt_hora, '%d/%m/%Y %H:%i:%s') AS dt_hora,
+    CASE
+        WHEN ultima.dt_hora IS NULL THEN 'Sem conexão'
+        WHEN ultima.statuss <> 'Ativo' THEN 'Sem conexão'
+        WHEN ultima.dt_hora < DATE_SUB(NOW(), INTERVAL 15 MINUTE) THEN 'Sem conexão'
+        WHEN ultima.temperatura > -18 THEN 'Em alerta'
+        ELSE 'Normal'
+    END AS status_atual
+FROM conteiner c
+LEFT JOIN viagem v ON c.fk_viagem = v.id
+LEFT JOIN (
+    SELECT s.fk_conteiner, s.statuss, l.temperatura, l.dt_hora
+    FROM sensor s
+    LEFT JOIN leitura l ON l.id = (
+        SELECT MAX(l2.id) FROM leitura l2 WHERE l2.fk_sensor = s.id
+    )
+) AS ultima ON ultima.fk_conteiner = c.id;
+
+-- buscarResumo (os 4 numeros do topo, por empresa)
+-- DEPENDE de vw_conteiner_status
+CREATE OR REPLACE VIEW vw_resumo_conteineres AS
+SELECT e.id AS fk_empresa,
+       COUNT(t.id) AS total,
+       IFNULL(SUM(t.status_atual = 'Normal'), 0) AS normais,
+       IFNULL(SUM(t.status_atual = 'Em alerta'), 0) AS emAlerta,
+       IFNULL(SUM(t.status_atual = 'Sem conexão'), 0) AS semConexao
+FROM empresa e
+LEFT JOIN vw_conteiner_status t ON t.fk_empresa = e.id
+GROUP BY e.id;
+
+-- buscarNotificacoes
+CREATE OR REPLACE VIEW vw_notificacoes AS
+SELECT a.id,
+       c.fk_empresa,
+       IF(a.fk_tipo_alerta = 4, 'normalizacao', 'alerta') AS tipo,
+       c.codigo_identificacao AS codigo,
+       l.temperatura AS temperatura,
+       DATE_FORMAT(a.dt_hora, '%d/%m/%Y %H:%i:%s') AS data,
+       a.status_visto AS visto
+FROM alerta a
+JOIN leitura l ON a.fk_leitura = l.id
+JOIN sensor s ON l.fk_sensor = s.id
+JOIN conteiner c ON s.fk_conteiner = c.id;
+
+-- parte SELECT de gerarAlertas e gerarNormalizacoes
+-- (ultima leitura de cada sensor + tipo do ultimo alerta dele, 0 se nao tem)
+CREATE OR REPLACE VIEW vw_ultima_leitura_sensor AS
+SELECT s.id AS id_sensor,
+       c.fk_empresa,
+       l.id AS id_leitura,
+       l.temperatura,
+       l.dt_hora,
+       IFNULL((
+           SELECT a2.fk_tipo_alerta
+           FROM alerta a2
+           JOIN leitura l2 ON a2.fk_leitura = l2.id
+           WHERE l2.fk_sensor = s.id
+           ORDER BY a2.id DESC LIMIT 1
+       ), 0) AS ultimo_tipo_alerta
+FROM sensor s
+JOIN conteiner c ON s.fk_conteiner = c.id
+JOIN leitura l ON l.id = (
+    SELECT MAX(l3.id) FROM leitura l3 WHERE l3.fk_sensor = s.id
+);
+
+-- ---------------------------------------------------------------------
+-- 1.2 Dashboard especifica
+-- ---------------------------------------------------------------------
+
 -- buscarDados
 CREATE OR REPLACE VIEW vw_conteiner_viagem AS
 SELECT c.id AS id_conteiner,
@@ -169,7 +246,7 @@ SELECT c.id AS id_conteiner,
 FROM conteiner c
 JOIN viagem v ON c.fk_viagem = v.id;
 
--- buscarAtual (leitura mais nova de cada contêiner)
+-- buscarAtual (leitura mais nova de cada conteiner)
 CREATE OR REPLACE VIEW vw_temperatura_atual AS
 SELECT s.fk_conteiner AS id_conteiner,
        l.temperatura
@@ -201,7 +278,7 @@ LEFT JOIN sensor s ON s.fk_conteiner = c.id
 LEFT JOIN leitura l ON l.fk_sensor = s.id AND l.temperatura > -18
 GROUP BY c.id;
 
--- buscarGrafico (cada leitura vale 15 minutos a partir da primeira do contêiner)
+-- buscarGrafico (cada leitura vale 15 minutos a partir da primeira do conteiner)
 CREATE OR REPLACE VIEW vw_grafico AS
 SELECT s.fk_conteiner AS id_conteiner,
        l.id,
@@ -225,77 +302,11 @@ SELECT s.fk_conteiner AS id_conteiner,
 FROM leitura l
 JOIN sensor s ON l.fk_sensor = s.id;
 
--- Views da dashboard geral 
 
--- consultaBase (cada contêiner com a última leitura e o status)
-CREATE OR REPLACE VIEW vw_conteiner_status AS
-SELECT
-    c.id,
-    c.fk_empresa,
-    c.codigo_identificacao,
-    v.local_origem,
-    v.local_destino,
-    ultima.temperatura,
-    DATE_FORMAT(ultima.dt_hora, '%d/%m/%Y %H:%i:%s') AS dt_hora,
-    CASE
-        WHEN ultima.dt_hora IS NULL THEN 'Sem conexão'
-        WHEN ultima.statuss <> 'Ativo' THEN 'Sem conexão'
-        WHEN ultima.dt_hora < DATE_SUB(NOW(), INTERVAL 15 MINUTE) THEN 'Sem conexão'
-        WHEN ultima.temperatura > -18 THEN 'Em alerta'
-        ELSE 'Normal'
-    END AS status_atual
-FROM conteiner c
-LEFT JOIN viagem v ON c.fk_viagem = v.id
-LEFT JOIN (
-    SELECT s.fk_conteiner, s.statuss, l.temperatura, l.dt_hora
-    FROM sensor s
-    LEFT JOIN leitura l ON l.id = (
-        SELECT MAX(l2.id) FROM leitura l2 WHERE l2.fk_sensor = s.id
-    )
-) AS ultima ON ultima.fk_conteiner = c.id;
+-- =====================================================================
+-- PARTE 2: VIEWS DOS DEMAIS SELECTS DO SCRIPT (SEPARADO DOS MODELS)
+-- =====================================================================
 
--- buscarResumo (os 4 números do topo, por empresa)
-CREATE OR REPLACE VIEW vw_resumo_conteineres AS
-SELECT e.id AS fk_empresa,
-       COUNT(t.id) AS total,
-       IFNULL(SUM(t.status_atual = 'Normal'), 0) AS normais,
-       IFNULL(SUM(t.status_atual = 'Em alerta'), 0) AS emAlerta,
-       IFNULL(SUM(t.status_atual = 'Sem conexão'), 0) AS semConexao
-FROM empresa e
-LEFT JOIN vw_conteiner_status t ON t.fk_empresa = e.id
-GROUP BY e.id;
-
--- buscarNotificacoes
-CREATE OR REPLACE VIEW vw_notificacoes AS
-SELECT a.id,
-       c.fk_empresa,
-       IF(a.fk_tipo_alerta = 4, 'normalizacao', 'alerta') AS tipo,
-       c.codigo_identificacao AS codigo,
-       l.temperatura AS temperatura,
-       DATE_FORMAT(a.dt_hora, '%d/%m/%Y %H:%i:%s') AS data,
-       a.status_visto AS visto
-FROM alerta a
-JOIN leitura l ON a.fk_leitura = l.id
-JOIN sensor s ON l.fk_sensor = s.id
-JOIN conteiner c ON s.fk_conteiner = c.id;
-
--- parte SELECT de gerarAlertas e gerarNormalizacoes:
--- última leitura de cada sensor + tipo do último alerta dele (0 se não tem)
-CREATE OR REPLACE VIEW vw_ultima_leitura_sensor AS
-SELECT s.id AS id_sensor,
-       c.fk_empresa,
-       l.id AS id_leitura,
-       l.temperatura,
-       l.dt_hora,
-       IFNULL((
-           SELECT a2.fk_tipo_alerta
-           FROM alerta a2
-           JOIN leitura l2 ON a2.fk_leitura = l2.id
-           WHERE l2.fk_sensor = s.id
-           ORDER BY a2.id DESC LIMIT 1
-       ), 0) AS ultimo_tipo_alerta
-FROM sensor s
-JOIN conteiner c ON s.fk_conteiner = c.id
-JOIN leitura l ON l.id = (
-    SELECT MAX(l3.id) FROM leitura l3 WHERE l3.fk_sensor = s.id
-);
+-- SELECT * FROM conteiner;
+CREATE OR REPLACE VIEW vw_conteiner AS
+SELECT * FROM conteiner;
