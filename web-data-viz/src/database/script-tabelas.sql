@@ -120,7 +120,7 @@ INSERT INTO sensor (tipo, statuss, fk_conteiner) VALUES
 ('Temp', 'Ativo', 4);
 
 -- 7) leitura_sensor (ids 1 a 8)
-INSERT INTO leitura (temperatura_sensor, dt_hora, fk_sensor) VALUES
+INSERT INTO leitura (temperatura, dt_hora, fk_sensor) VALUES
 (-18.50, '2026-10-10 08:00:00', 1),
 (-16.20, '2026-10-10 08:05:00', 1),
 (-9.80,  '2026-10-10 08:10:00', 1),
@@ -151,7 +151,7 @@ CREATE USER 'inserirDadosTemperatura'@'%' IDENTIFIED BY 'inserirDadosTemperatura
 GRANT INSERT, SELECT ON MONITORAMENTO.leitura TO 'inserirDadosTemperatura'@'%';
 FLUSH PRIVILEGES;
 
-INSERT INTO leitura (temperatura_sensor, fk_sensor) VALUES 
+INSERT INTO leitura (temperatura, fk_sensor) VALUES 
 (-29, 1);
 
-INSERT INTO leitura (temperatura_sensor, fk_sensor) VALUES (-20, 1);
+INSERT INTO leitura (temperatura, fk_sensor) VALUES (-20, 1);
