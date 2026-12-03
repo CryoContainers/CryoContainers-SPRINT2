@@ -2,307 +2,213 @@
 <html lang="pt-br">
 
 <head>
-    <link rel="shortcut icon" href="../assets/icon/favicon2.ico" type="image/x-icon">
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AquaTech | Dashboards</title>
-
-    
-    <link rel="stylesheet" href="./../css/dashboards.css">
-    <link rel="stylesheet" href="./../css/estilo.css" />
-    <script src="../js/sessao.js"></script>
-    <script src="./../js/alerta.js"></script>
-
-    <link rel="preconnect" href="https://fonts.gstatic.com">
-    <link
-        href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap"
-        rel="stylesheet">
-
-    <!-- scripts do Chart.js - 2022-1 -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Junge&family=Kapakana:wght@300..400&display=swap"rel="stylesheet">
+    <link rel="stylesheet" href="../css/style_dashboard.css">
+    <script src="../js/dashboard_especifica.js"></script>
+    <script src="../js/sessao.js"></script>
 
-    <!--FONT AWESOME-->
-    <script src="https://kit.fontawesome.com/9f7414eb10.js" crossorigin="anonymous"></script>
+    <title>Dashboard</title>
 </head>
-
-<!-- <body onload=" atualizarFeed()"> -->
 
 <body>
 
-    <div class="janela">
-        <div class="header-left">
-            <h1>AquaTech</h1>
+    <div class="avo">
+        <div class="boxPai1">
 
-            <div class="hello">
-                <h3>Olá, <span id="b_usuario">usuário</span>!</h3>
+            <header>
+                    <img src="../assets/dashboard_assets/logo.png" id="logo">
+                    <div class="menu">
+                        <p>Dashboard</p>
+                        <a href="dashboard_geral.html">Contêineres</a>
+                    </div>
+                    <div style="display: flex; gap: 60px;">
+                        <p>Olá, <span id="b_usuario">Operador</span></p>
+                        <a href="#" onclick="limparSessao(); return false;"
+                            style="color: rgb(196, 48, 48); text-decoration: none;">
+                            <p>Sair</p>
+                        </a>
+                    </div>
+            </header>
+            <div class="titulo-container">
+                <h2 id="tituloConteiner">Carregando...</h2>
+                <h3 id="dadosViagem"></h3>
+            </div>
+            <div class="kpi">
+                <div class="kpiEsquerda">
+                    <img src="../assets/dashboard_assets/termometro_quente.png" alt="">
+                    <p>TEMPERATURA ATUAL</p>
+                    <h2 id="temperaturaAtual">--</h2>
+                    <p><span id="situacaoAtual"></span> <span style="color: white;"> - Limite: (-18°C)</span></p>
+                </div>
+                <div class="kpiCentro">
+                    <img src="../assets/dashboard_assets/relogio.png">
+                    <p>TEMPO FORA DO LIMITE</p>
+                    <h2 id="tempoForaLimite">--</h2>
+                    <p>Acumulado na viagem</p>
+                </div>
+                <div class="kpiDireita">
+                    <img src="../assets/dashboard_assets/graficoSubindo.png" alt="">
+                    <p id="tituloDesvio">MAIOR DESVIO TÉRMICO</p>
+                    <h2 id="maiorDesvio">--</h2>
+                    <p id="picoMaximo" style="font-size: 13px;"></p>
+                </div>
+            </div>
+            <div class="box2">
+                <div class="boxGraficos">
+                    <div class="grafico1">
+                        <h2>Temperatura Interna do contêiner (ºC)</h2>
+                        <div class="areaGrafico"><canvas id="grafico1"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="boxHistorico">
+                    <div class="historico">
+                        <div class="data_filtro">
+                            <h2>Histórico de Registros</h2>
+                        <input type="date" id="dataFiltro" onchange="buscarHistorico()">
+                        </div>
+
+                        <div class="cabecalho">
+                            <p>DATA</p>
+                            <p>HORÁRIO</p>
+                            <p>TEMPERATURA</p>
+                            <p>STATUS</p>
+                        </div>
+                        <div id="linhasHistorico"></div>
+                    </div>
+                </div>
             </div>
 
-            <div class="btn-nav-white">
-                <a href="./cards.html">
-                    <h3>Aquários e Terrários</h3>
-                </a>
-            </div>
-
-            <div class="btn-nav">
-
-                <h3>Gráficos</h3>
-
-            </div>
-
-            <div class="btn-nav-white">
-                <a href="./mural.html">
-                    <h3>Mural de Avisos</h3>
-                </a>
-            </div>
-
-            <div class="btn-logout" onclick="limparSessao()">
-                <h3>Sair</h3>
-            </div>
-
-        </div>
-
-        <div class="dash">
-            <div id="alerta">
-            </div>
-
-            <div class="btns-dash" id="btnAquario">
-                <!-- O gráfico é chamado de acordo com o id (fk_aquario) do banco  -->
-            </div>
-            <div id="graficos">
-            </div>
         </div>
     </div>
 
-
 </body>
 
-</html>
-
 <script>
-    b_usuario.innerHTML = sessionStorage.NOME_USUARIO;
+    const labels = [];
 
-    let proximaAtualizacao;
+    const data = {
+        labels: labels,
+        datasets: [{
+            label: 'Temperatura Interna (°C)',
+            borderColor: '#063354',
+            backgroundColor: '#063354',
+            borderWidth: 2,
+            data: []
+        }]
+    };
 
-    window.onload = exibirAquariosDoUsuario();
+    const config = {
+        type: 'line',
+        data: data,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    title: {
+                            display: true,
+                            text: 'Temperatura (°C)'
+                        },
+                    min: -25,
+                    max: 10
+                    
+                },
+                x: {
 
-    function exibirAquariosDoUsuario() {
-        var aquarios = JSON.parse(sessionStorage.AQUARIOS);
-        aquarios.forEach(item => {
-            document.getElementById("btnAquario").innerHTML += `
-            <button class="btn-chart" onclick="exibirAquario(${item.id})" id="btnAquario${item.id}">${item.descricao}</button>
-            `
+                    title: {
+                            display: true,
+                            text: 'Tempo'
+                        },
 
-            document.getElementById("graficos").innerHTML += `
-                <div id="grafico${item.id}" class="display-none">
-                    <h3 class="tituloGraficos">
-                        <span id="tituloAquario${item.id}">${item.descricao}</span>
-                    </h3>
-                    <div class="graph">
-                        <canvas id="myChartCanvas${item.id}"></canvas>
-                    </div>
-                    <div class="label-captura">
-                        <p id="avisoCaptura${item.id}" style="color: white"></p>
-                    </div>
-                </div>
-            `
-
-            obterDadosGrafico(item.id)
-        });
-
-        if (aquarios.length > 0) {
-            exibirAquario(aquarios[0].id)
-        }
-    }
-
-    function alterarTitulo(idAquario) {
-        var tituloAquario = document.getElementById(`tituloAquario${idAquario}`)
-        var descricao = JSON.parse(sessionStorage.AQUARIOS).find(item => item.id == idAquario).descricao;
-        tituloAquario.innerHTML = "Últimas medidas do <span style='color: #e6005a'>" + descricao + "</span>"
-    }
-
-    function exibirAquario(idAquario) {
-        let todosOsGraficos = JSON.parse(sessionStorage.AQUARIOS);
-
-        for (i = 0; i < todosOsGraficos.length; i++) {
-            // exibindo - ou não - o gráfico
-            if (todosOsGraficos[i].id != idAquario) {
-                let elementoAtual = document.getElementById(`grafico${todosOsGraficos[i].id}`)
-                if (elementoAtual.classList.contains("display-block")) {
-                    elementoAtual.classList.remove("display-block")
-                }
-                elementoAtual.classList.add("display-none")
-
-                // alterando estilo do botão
-                let btnAtual = document.getElementById(`btnAquario${todosOsGraficos[i].id}`)
-                if (btnAtual.classList.contains("btn-pink")) {
-                    btnAtual.classList.remove("btn-pink")
-                }
-                btnAtual.classList.add("btn-white")
-            }
-        }
-
-        // exibindo - ou não - o gráfico
-        let graficoExibir = document.getElementById(`grafico${idAquario}`)
-        graficoExibir.classList.remove("display-none")
-        graficoExibir.classList.add("display-block")
-
-        // alterando estilo do botão
-        let btnExibir = document.getElementById(`btnAquario${idAquario}`)
-        btnExibir.classList.remove("btn-white")
-        btnExibir.classList.add("btn-pink")
-    }
-
-    // O gráfico é construído com três funções:
-    // 1. obterDadosGrafico -> Traz dados do Banco de Dados para montar o gráfico da primeira vez
-    // 2. plotarGrafico -> Monta o gráfico com os dados trazidos e exibe em tela
-    // 3. atualizarGrafico -> Atualiza o gráfico, trazendo novamente dados do Banco
-
-    // Esta função *obterDadosGrafico* busca os últimos dados inseridos em tabela de medidas.
-    // para, quando carregar o gráfico da primeira vez, já trazer com vários dados.
-    // A função *obterDadosGrafico* também invoca a função *plotarGrafico*
-
-    //     Se quiser alterar a busca, ajuste as regras de negócio em src/controllers
-    //     Para ajustar o "select", ajuste o comando sql em src/models
-    function obterDadosGrafico(idAquario) {
-
-        alterarTitulo(idAquario)
-
-        if (proximaAtualizacao != undefined) {
-            clearTimeout(proximaAtualizacao);
-        }
-
-        fetch(`/medidas/ultimas/${idAquario}`, { cache: 'no-store' }).then(function (response) {
-            if (response.ok) {
-                response.json().then(function (resposta) {
-                    console.log(`Dados recebidos: ${JSON.stringify(resposta)}`);
-                    resposta.reverse();
-
-                    plotarGrafico(resposta, idAquario);
-
-                });
-            } else {
-                console.error('Nenhum dado encontrado ou erro na API');
-            }
-        })
-            .catch(function (error) {
-                console.error(`Erro na obtenção dos dados p/ gráfico: ${error.message}`);
-            });
-    }
-
-    // Esta função *plotarGrafico* usa os dados capturados na função anterior para criar o gráfico
-    // Configura o gráfico (cores, tipo, etc), materializa-o na página e, 
-    // A função *plotarGrafico* também invoca a função *atualizarGrafico*
-    function plotarGrafico(resposta, idAquario) {
-
-        console.log('iniciando plotagem do gráfico...');
-
-        // Criando estrutura para plotar gráfico - labels
-        let labels = [];
-
-        // Criando estrutura para plotar gráfico - dados
-        let dados = {
-            labels: labels,
-            datasets: [
-            {
-                label: 'Temperatura',
-                data: [],
-                fill: false,
-                borderColor: 'rgb(199, 52, 52)',
-                tension: 0.1
-            }]
-        };
-
-        console.log('----------------------------------------------')
-        console.log('Estes dados foram recebidos pela funcao "obterDadosGrafico" e passados para "plotarGrafico":')
-        console.log(resposta)
-
-        // Inserindo valores recebidos em estrutura para plotar o gráfico
-        for (i = 0; i < resposta.length; i++) {
-            var registro = resposta[i];
-            labels.push(registro.momento_grafico);
-            dados.datasets[0].data.push(registro.temperatura);
-        }
-
-        console.log('----------------------------------------------')
-        console.log('O gráfico será plotado com os respectivos valores:')
-        console.log('Labels:')
-        console.log(labels)
-        console.log('Dados:')
-        console.log(dados.datasets)
-        console.log('----------------------------------------------')
-
-        // Criando estrutura para plotar gráfico - config
-        const config = {
-            type: 'line',
-            data: dados,
-        };
-
-        // Adicionando gráfico criado em div na tela
-        let myChart = new Chart(
-            document.getElementById(`myChartCanvas${idAquario}`),
-            config
-        );
-
-        setTimeout(() => atualizarGrafico(idAquario, dados, myChart), 2000);
-    }
-
-
-    // Esta função *atualizarGrafico* atualiza o gráfico que foi renderizado na página,
-    // buscando a última medida inserida em tabela contendo as capturas, 
-
-    //     Se quiser alterar a busca, ajuste as regras de negócio em src/controllers
-    //     Para ajustar o "select", ajuste o comando sql em src/models
-    function atualizarGrafico(idAquario, dados, myChart) {
-
-
-
-        fetch(`/medidas/tempo-real/${idAquario}`, { cache: 'no-store' }).then(function (response) {
-            if (response.ok) {
-                response.json().then(function (novoRegistro) {
-
-                    obterdados(idAquario);
-                    // alertar(novoRegistro, idAquario);
-                    console.log(`Dados recebidos: ${JSON.stringify(novoRegistro)}`);
-                    console.log(`Dados atuais do gráfico:`);
-                    console.log(dados);
-
-                    let avisoCaptura = document.getElementById(`avisoCaptura${idAquario}`)
-                    avisoCaptura.innerHTML = ""
-
-
-                    if (novoRegistro[0].momento_grafico == dados.labels[dados.labels.length - 1]) {
-                        console.log("---------------------------------------------------------------")
-                        console.log("Como não há dados novos para captura, o gráfico não atualizará.")
-                        avisoCaptura.innerHTML = "<i class='fa-solid fa-triangle-exclamation'></i> Foi trazido o dado mais atual capturado pelo sensor. <br> Como não há dados novos a exibir, o gráfico não atualizará."
-                        console.log("Horário do novo dado capturado:")
-                        console.log(novoRegistro[0].momento_grafico)
-                        console.log("Horário do último dado capturado:")
-                        console.log(dados.labels[dados.labels.length - 1])
-                        console.log("---------------------------------------------------------------")
-                    } else {
-                        // tirando e colocando valores no gráfico
-                        dados.labels.shift(); // apagar o primeiro
-                        dados.labels.push(novoRegistro[0].momento_grafico); // incluir um novo momento
-
-                        dados.datasets[0].data.shift();  // apagar o primeiro de temperatura
-                        dados.datasets[0].data.push(novoRegistro[0].temperatura); // incluir uma nova medida de temperatura
-
-                        myChart.update();
+                    grid: {
+                        display: false
                     }
-
-                    // Altere aqui o valor em ms se quiser que o gráfico atualize mais rápido ou mais devagar
-                    proximaAtualizacao = setTimeout(() => atualizarGrafico(idAquario, dados, myChart), 2000);
-                });
-            } else {
-                console.error('Nenhum dado encontrado ou erro na API');
-                // Altere aqui o valor em ms se quiser que o gráfico atualize mais rápido ou mais devagar
-                proximaAtualizacao = setTimeout(() => atualizarGrafico(idAquario, dados, myChart), 2000);
+                }
+            },
+            plugins: {
+                annotation: {
+                    annotations: {
+                        // Área azul: dentro do limite (seguro)
+                        zonaSegura: {
+                            type: 'box',
+                            yMin: -25,
+                            yMax: -18,
+                            backgroundColor: '#2EC4D633',
+                            borderWidth: 0,
+                            drawTime: 'beforeDatasetsDraw',
+                            label: {
+                                display: true,
+                                content: 'Dentro do limite (seguro)',
+                                position: { x: 'end', y: 'end' },
+                                color: '#0B6E7A',
+                                font: { size: 13, weight: 'bold' }
+                            }
+                        },
+                        // Área vermelha: acima do limite (risco)
+                        zonaRisco: {
+                            type: 'box',
+                            yMin: -18,
+                            yMax: 4,
+                            backgroundColor: '#D76F5833',
+                            borderWidth: 0,
+                            drawTime: 'beforeDatasetsDraw',
+                            label: {
+                                display: true,
+                                content: 'Acima do limite (risco)',
+                                position: { x: 'start', y: 'center' },
+                                color: '#A8432F',
+                                font: { size: 13, weight: 'bold' }
+                            }
+                        },
+                        // Área vermelha escura: risco de histamina
+                        zonaMuitoRisco: {
+                            type: 'box',
+                            yMin: 4,
+                            yMax: 10,
+                            backgroundColor: '#D76F5866',
+                            borderWidth: 0,
+                            drawTime: 'beforeDatasetsDraw',
+                            label: {
+                                display: true,
+                                content: 'Risco de histamina',
+                                position: { x: 'start', y: 'center' },
+                                color: '#7A2E20',
+                                font: { size: 13, weight: 'bold' }
+                            }
+                        },
+                        // Linha de histamina (mantida)
+                        linhaCritica: {
+                            type: 'line',
+                            yMin: 4,
+                            yMax: 4,
+                            borderColor: '#e74c3c',
+                            borderWidth: 2,
+                            label: {
+                                display: true,
+                                content: 'Risco de Histamina (+4°C)',
+                                position: 'end',
+                                backgroundColor: '#e74c3c',
+                                color: 'white'
+                            }
+                        }
+                    }
+                }
             }
-        })
-            .catch(function (error) {
-                console.error(`Erro na obtenção dos dados p/ gráfico: ${error.message}`);
-            });
+        }
+    };
 
-    }
+    const chart_temperatura = new Chart(
+        document.getElementById('grafico1'),
+        config
+    );
 </script>
+
+</html>

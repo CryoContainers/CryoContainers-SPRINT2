@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro</title>
+    <link rel="stylesheet" href="../css/style_cadastro_carga.css">
+    <script src="../js/sessao.js"></script>
+</head>
+
+<body>
+    <header>
+        <a href="../index.html">
+            <img src="../assets/cadastro_assets/logo-branca.png" id="logo">
+        </a>
+
+        <div class="menu">
+            <a href="../dashboard/dashboard_geral.html">
+                <p>Contêineres</p>
+            </a>
+
+            <a href="cadastro_carga.html" class="ativo">
+                <p>Adicionar Contêiner</p>
+            </a>
+        </div>
+        <div class="ola-sair">
+            <p>Olá, <span id="b_usuario">Operador</span></p>
+            <a href="#" onclick="limparSessao(); return false;">
+                <p>Sair</p>
+            </a>
+        </div>
+
+    </header>
+    <div class="container">
+        <div class="painel-esquerdo">
+            <a href="../Site_Dash_Geral/dashboard_geral.html">
+            </a>
+            <div class="textos_painel_esquerdo">
+                <p class="p1_txt">Do mar ao destino</p>
+                <p class="p2_txt">Defina o limite. Nós cuidamos do resto</p>
+                <p class="p3_txt">Informe as temperaturas ideais e críticas e acompanhe cada alerta em tempo real.</p>
+            </div>
+        </div>
+
+        <div class="painel-direito">
+            <div class="formulario">
+                <p class="titulo_infos">Insira as informações referentes ao contêiner</p>
+
+                <p class="campos">Numeração do contêiner</p>
+                <input type="text" id="numeroContainer_ipt" maxlength="11"> <br>
+
+
+                <div class="campos-temp">
+                    <div>
+                        <p class="campos">Data de partida da viagem</p>
+                        <input type="date" id="dataPartida">
+                    </div>
+
+                    <div>
+                        <p class="campos">Data de chegada da viagem</p>
+                        <input type="date" id="dataChegada">
+                    </div>
+                </div>
+
+                <div class="campos-temp">
+                    <div>
+                        <p class="campos">Local de partida da viagem</p>
+                        <input id="localPartida_ipt">
+                    </div>
+
+                    <div>
+                        <p class="campos">Local de chegada da viagem</p>
+                        <input id="localChegada_ipt">
+                    </div>
+                </div>
+
+                <div id="cadastro_efetuado"></div>
+                <button type="button" class="botaoCadastrar" onclick="cadastrar()">Cadastrar Contêiner</button>
+
+            </div>
+
+
+        </div>
+    </div>
+</body>
+
+</html>
+
+<script>
+    function cadastrar() {
+
+        var campoNumero = document.getElementById("numeroContainer_ipt");
+
+        var dados = {
+            idEmpresa: sessionStorage.FK_EMPRESA,
+            codigo: campoNumero.value.trim().toUpperCase(),
+            dtInicio: document.getElementById("dataPartida").value,
+            dtFinal: document.getElementById("dataChegada").value,
+            origem: document.getElementById("localPartida_ipt").value.trim(),
+            destino: document.getElementById("localChegada_ipt").value.trim()
+        };
+
+        if (!dados.idEmpresa) {
+            alert("Faça login novamente!");
+            window.location.href = "../login.html";
+        } else if (dados.codigo === "") {
+            alert("Identifique o número do contêiner!");
+            campoNumero.focus();
+        } else if (!/^[A-Z0-9]+$/.test(dados.codigo)) {
+            alert("O número do contêiner deve ter apenas letras e números!");
+            campoNumero.value = "";
+            campoNumero.focus();
+        } else if (!dados.dtInicio || !dados.dtFinal) {
+            alert("Informe as datas de partida e chegada!");
+        } else if (dados.dtFinal < dados.dtInicio) {
+            alert("A data de chegada não pode ser antes da partida!");
+        } else if (!dados.origem || !dados.destino) {
+            alert("Informe os locais de partida e chegada!");
+        } else {
+            fetch("/cadastro_carga/cadastrar", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(dados)
+            })
+                .then(function (resposta) {
+                    if (resposta.ok) {
+                        alert("Contêiner cadastrado com sucesso!");
+                        window.location.href = "dashboard_geral.html";
+                    } else {
+                        resposta.text().then(function (texto) {
+                            alert(texto);
+                        });
+                    }
+                })
+                .catch(function (erro) {
+                    console.error(erro);
+                    alert("Não foi possível conectar ao servidor.");
+                });
+        }
+
+    }
+    validarSessao();
+</script>
