@@ -16,8 +16,8 @@ function buscarDados(idConteiner) {
 // temperatura atual (a leitura mais nova)
 function buscarAtual(idConteiner) {
     var instrucaoSql = `
-        SELECT l.temperatura_sensor
-        FROM leitura_sensor l
+        SELECT l.temperatura
+        FROM leitura l
         JOIN sensor s ON l.fk_sensor = s.id
         WHERE s.fk_conteiner = ?
         ORDER BY l.id DESC LIMIT 1;
@@ -29,9 +29,9 @@ function buscarAtual(idConteiner) {
 function buscarTempoFora(idConteiner) {
     var instrucaoSql = `
         SELECT SEC_TO_TIME(COUNT(*) * 15 * 60) AS tempo
-        FROM leitura_sensor l
+        FROM leitura l
         JOIN sensor s ON l.fk_sensor = s.id
-        WHERE s.fk_conteiner = ? AND l.temperatura_sensor > -18;
+        WHERE s.fk_conteiner = ? AND l.temperatura > -18;
     `;
     return database.executar(instrucaoSql, [idConteiner]);
 }
@@ -39,11 +39,11 @@ function buscarTempoFora(idConteiner) {
 // maior desvio: a maior temperatura acima de -18
 function buscarMaiorDesvio(idConteiner) {
     var instrucaoSql = `
-        SELECT MAX(l.temperatura_sensor) AS pico,
-               MAX(l.temperatura_sensor) + 18 AS desvio
-        FROM leitura_sensor l
+        SELECT MAX(l.temperatura) AS pico,
+               MAX(l.temperatura) + 18 AS desvio
+        FROM leitura l
         JOIN sensor s ON l.fk_sensor = s.id
-        WHERE s.fk_conteiner = ? AND l.temperatura_sensor > -18;
+        WHERE s.fk_conteiner = ? AND l.temperatura > -18;
     `;
     return database.executar(instrucaoSql, [idConteiner]);
 }
@@ -52,12 +52,12 @@ function buscarMaiorDesvio(idConteiner) {
 function buscarGrafico(idConteiner) {
     var instrucaoSql = `
         SELECT * FROM (
-            SELECT l.id, l.temperatura_sensor,
+            SELECT l.id, l.temperatura,
                    DATE_FORMAT(
                        DATE_ADD(MIN(l.dt_hora) OVER (),
                                 INTERVAL (ROW_NUMBER() OVER (ORDER BY l.id) - 1) * 15 MINUTE),
                        '%H:%i') AS horario
-            FROM leitura_sensor l
+            FROM leitura l
             JOIN sensor s ON l.fk_sensor = s.id
             WHERE s.fk_conteiner = ?
         ) AS todas
@@ -71,9 +71,9 @@ function buscarHistorico(idConteiner, data) {
     var instrucaoSql = `
         SELECT DATE_FORMAT(l.dt_hora, '%d/%m/%Y') AS data,
                DATE_FORMAT(l.dt_hora, '%H:%i:%s') AS hora,
-               l.temperatura_sensor,
-               IF(l.temperatura_sensor > -18, 'Atenção', 'Normal') AS status
-        FROM leitura_sensor l
+               l.temperatura,
+               IF(l.temperatura > -18, 'Atenção', 'Normal') AS status
+        FROM leitura l
         JOIN sensor s ON l.fk_sensor = s.id
         WHERE s.fk_conteiner = ? AND l.dt_hora LIKE ?
         ORDER BY l.id DESC;
