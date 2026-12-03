@@ -37,8 +37,8 @@ function buscarConteineres() {
                 }
 
                 var temperatura = "-- ºC";
-                if (c.temperatura_sensor != null) {
-                    temperatura = Number(c.temperatura_sensor).toFixed(1).replace(".", ",") + " ºC";
+                if (c.temperatura != null) {
+                    temperatura = Number(c.temperatura).toFixed(1).replace(".", ",") + " ºC";
                 }
 
                 html += `

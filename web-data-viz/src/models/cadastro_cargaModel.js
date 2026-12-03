@@ -7,7 +7,7 @@ function buscarPorCodigo(codigo) {
 
 function cadastrarViagem(origem, destino, dtInicio, dtFinal) {
     var instrucaoSql = `
-        INSERT INTO viagem (local_origem, local_destino, dt_inicio, dt_final, status)
+        INSERT INTO viagem (local_origem, local_destino, dt_inicio, dt_final, situacao)
         VALUES (?, ?, ?, ?,
             CASE
                 WHEN CURDATE() < ? THEN 'Planejada'
@@ -28,7 +28,7 @@ function cadastrarConteiner(codigo, idEmpresa, idViagem) {
 
 function cadastrarSensor(idConteiner) {
     var instrucaoSql = `
-        INSERT INTO sensor (tipo, status_sensor, fk_conteiner)
+        INSERT INTO sensor (tipo, statuss, fk_conteiner)
         VALUES ('Temp', 'Ativo', ?);
     `;
     return database.executar(instrucaoSql, [idConteiner]);

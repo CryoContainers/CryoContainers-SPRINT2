@@ -21,7 +21,7 @@ function buscarAtual() {
                 return;
             }
 
-            var temp = Number(dados[0].temperatura_sensor);
+            var temp = Number(dados[0].temperatura);
             temperaturaAtual.innerHTML = temp + "°C";
 
             if (temp > -18) {
@@ -66,7 +66,7 @@ function buscarGrafico() {
             dados.reverse();
 
             chart_temperatura.data.labels = dados.map(function (x) { return x.horario; });
-            chart_temperatura.data.datasets[0].data = dados.map(function (x) { return Number(x.temperatura_sensor); });
+            chart_temperatura.data.datasets[0].data = dados.map(function (x) { return Number(x.temperatura); });
             chart_temperatura.update();
         });
     });
@@ -84,7 +84,7 @@ function buscarHistorico() {
                 <div class="linhaHistorico">
                     <p>${dados[i].data}</p>
                     <p>${dados[i].hora}</p>
-                    <p>${Number(dados[i].temperatura_sensor)} ºC</p>
+                    <p>${Number(dados[i].temperatura)} ºC</p>
                     <p class="${classe}">${dados[i].status}</p>
                 </div>`;
             }
