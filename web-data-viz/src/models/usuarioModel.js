@@ -4,11 +4,20 @@ function autenticar(email, senha) {
     console.log("ACESSEI O USUARIO MODEL \n \n\t\t >> Se aqui der erro de 'Error: connect ECONNREFUSED',\n \t\t >> verifique suas credenciais de acesso ao banco\n \t\t >> e se o servidor de seu BD está rodando corretamente. \n\n function autenticar(): ", email)
 
     // Confere e-mail E senha
+
     var instrucaoSql = `
-        SELECT id, nome, email, cpf, telefone, dt_cadastro, fk_Empresa
-        FROM usuario
-        WHERE email = ? AND senha = ?;
-    `;
+    SELECT
+        id,
+        nome,
+        email,
+        cpf,
+        telefone,
+        dt_cadastro,
+        fk_empresa AS fkEmpresa
+    FROM usuario
+    WHERE email = ? AND senha = ?;
+`;
+
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
     return database.executar(instrucaoSql, [email, senha]);
 }
@@ -18,8 +27,8 @@ function cadastrar(nome, email, cpf, telefone, senha, fkEmpresa) {
 
     // dt_cadastro é preenchida pelo próprio banco com NOW()
     var instrucaoSql = `
-        INSERT INTO usuario (nome, email, cpf, telefone, senha, dt_cadastro, fk_Empresa)
-        VALUES (?, ?, ?, ?, ?, NOW(), ?);
+        INSERT INTO usuario(nome, email, cpf, telefone, senha, dt_cadastro, fk_Empresa)
+    VALUES(?, ?, ?, ?, ?, NOW(), ?);
     `;
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
     return database.executar(instrucaoSql, [nome, email, cpf, telefone, senha, fkEmpresa]);
