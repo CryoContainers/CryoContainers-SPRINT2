@@ -18,11 +18,11 @@ const serial = async (
     // conexão com o banco de dados MySQL
     let poolBancoDados = mysql.createPool(
         {
-            host: '10.18.32.39',
-            user: 'aluno',
-            password: 'Sptech#2024',
+            host: 'localhost',
+            user: 'root',
+            password: 'RyanLeao2308?',
             database: 'MONITORAMENTO',
-            port: 3307
+            port: 3306
         }
     ).promise();
 
@@ -69,10 +69,10 @@ const serial = async (
             // este insert irá inserir os dados na tabela "medida"
             await poolBancoDados.execute(
                 'INSERT INTO leitura_sensor (temperatura_sensor, fk_sensor) VALUES (?, ?)',
-                [temperatura, 1]
+                [temperatura, 6]
             );
+            
             console.log("temperaturas inseridas no banco: " + temperatura.toFixed(2));
-
         }
 
     });
