@@ -68,7 +68,7 @@ const serial = async (
 
             // este insert irá inserir os dados na tabela "medida"
             await poolBancoDados.execute(
-                'INSERT INTO leitura_sensor (temperatura_sensor, fk_sensor) VALUES (?, ?)',
+                'INSERT INTO leitura (temperatura, fk_sensor) VALUES (?, ?)',
                 [temperatura, 6]
             );
             
