@@ -1,51 +1,23 @@
 var database = require("../database/config");
 
-// Consulta base: cada contêiner com a última leitura e o status.
-// As duas funções abaixo reaproveitam este texto.
-var consultaBase = `
-    SELECT
-        c.id,
-        c.codigo_identificacao,
-        v.local_origem,
-        v.local_destino,
-        ultima.temperatura,
-        DATE_FORMAT(ultima.dt_hora, '%d/%m/%Y %H:%i:%s') AS dt_hora,
-        CASE
-            WHEN ultima.dt_hora IS NULL THEN 'Sem conexão'
-            WHEN ultima.statuss <> 'Ativo' THEN 'Sem conexão'
-            WHEN ultima.dt_hora < DATE_SUB(NOW(), INTERVAL 15 MINUTE) THEN 'Sem conexão'
-            WHEN ultima.temperatura > -18 THEN 'Em alerta'
-            ELSE 'Normal'
-        END AS status_atual
-    FROM conteiner c
-    LEFT JOIN viagem v ON c.fk_viagem = v.id
-    LEFT JOIN (
-        SELECT s.fk_conteiner, s.statuss, l.temperatura, l.dt_hora
-        FROM sensor s
-        LEFT JOIN leitura l ON l.id = (
-            SELECT MAX(l2.id) FROM leitura l2 WHERE l2.fk_sensor = s.id
-        )
-    ) AS ultima ON ultima.fk_conteiner = c.id
-    WHERE c.fk_empresa = ?
-`;
-
 // os 4 números do topo
 function buscarResumo(idEmpresa) {
     var instrucaoSql = `
-        SELECT COUNT(*) AS total,
-               IFNULL(SUM(status_atual = 'Normal'), 0) AS normais,
-               IFNULL(SUM(status_atual = 'Em alerta'), 0) AS emAlerta,
-               IFNULL(SUM(status_atual = 'Sem conexão'), 0) AS semConexao
-        FROM (${consultaBase}) AS t;
+        SELECT total, normais, emAlerta, semConexao
+        FROM vw_resumo_conteineres
+        WHERE fk_empresa = ?;
     `;
     return database.executar(instrucaoSql, [idEmpresa]);
 }
 
-// os cards, já filtrados por status e por texto
+// os cards, filtrados por status e por texto
 function buscarConteineres(idEmpresa, status, busca) {
     var instrucaoSql = `
-        SELECT * FROM (${consultaBase}) AS t
-        WHERE (? = 'Todos' OR status_atual = ?)
+        SELECT id, codigo_identificacao, local_origem, local_destino,
+               temperatura, dt_hora, status_atual
+        FROM vw_conteiner_status
+        WHERE fk_empresa = ?
+          AND (? = 'Todos' OR status_atual = ?)
           AND codigo_identificacao LIKE ?
         ORDER BY id DESC;
     `;
@@ -55,18 +27,10 @@ function buscarConteineres(idEmpresa, status, busca) {
 // Notificações
 function buscarNotificacoes(idEmpresa) {
     var instrucaoSql = `
-        SELECT a.id,
-               IF(a.fk_tipo_alerta = 4, 'normalizacao', 'alerta') AS tipo,
-               c.codigo_identificacao AS codigo,
-               l.temperatura AS temperatura,
-               DATE_FORMAT(a.dt_hora, '%d/%m/%Y %H:%i:%s') AS data,
-               a.status_visto AS visto
-        FROM alerta a
-        JOIN leitura l ON a.fk_leitura = l.id
-        JOIN sensor s ON l.fk_sensor = s.id
-        JOIN conteiner c ON s.fk_conteiner = c.id
-        WHERE c.fk_empresa = ?
-        ORDER BY a.id DESC
+        SELECT id, tipo, codigo, temperatura, data, visto
+        FROM vw_notificacoes
+        WHERE fk_empresa = ?
+        ORDER BY id DESC
         LIMIT 30;
     `;
     return database.executar(instrucaoSql, [idEmpresa]);
@@ -76,22 +40,12 @@ function buscarNotificacoes(idEmpresa) {
 function gerarAlertas(idEmpresa) {
     var instrucaoSql = `
         INSERT INTO alerta (fk_leitura, fk_tipo_alerta)
-        SELECT l.id, 1
-        FROM sensor s
-        JOIN conteiner c ON s.fk_conteiner = c.id
-        JOIN leitura l ON l.id = (
-            SELECT MAX(l3.id) FROM leitura l3 WHERE l3.fk_sensor = s.id
-        )
-        WHERE c.fk_empresa = ?
-          AND l.temperatura > -18
-          AND l.dt_hora >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)
-          AND IFNULL((
-                SELECT a2.fk_tipo_alerta
-                FROM alerta a2
-                JOIN leitura l2 ON a2.fk_leitura = l2.id
-                WHERE l2.fk_sensor = s.id
-                ORDER BY a2.id DESC LIMIT 1
-              ), 0) <> 1;
+        SELECT id_leitura, 1
+        FROM vw_ultima_leitura_sensor
+        WHERE fk_empresa = ?
+          AND temperatura > -18
+          AND dt_hora >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)
+          AND ultimo_tipo_alerta <> 1;
     `;
     return database.executar(instrucaoSql, [idEmpresa]);
 }
@@ -100,26 +54,17 @@ function gerarAlertas(idEmpresa) {
 function gerarNormalizacoes(idEmpresa) {
     var instrucaoSql = `
         INSERT INTO alerta (fk_leitura, fk_tipo_alerta)
-        SELECT l.id, 4
-        FROM sensor s
-        JOIN conteiner c ON s.fk_conteiner = c.id
-        JOIN leitura l ON l.id = (
-            SELECT MAX(l3.id) FROM leitura l3 WHERE l3.fk_sensor = s.id
-        )
-        WHERE c.fk_empresa = ?
-          AND l.temperatura <= -18
-          AND l.dt_hora >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)
-          AND IFNULL((
-                SELECT a2.fk_tipo_alerta
-                FROM alerta a2
-                JOIN leitura l2 ON a2.fk_leitura = l2.id
-                WHERE l2.fk_sensor = s.id
-                ORDER BY a2.id DESC LIMIT 1), 0) = 1;
+        SELECT id_leitura, 4
+        FROM vw_ultima_leitura_sensor
+        WHERE fk_empresa = ?
+          AND temperatura <= -18
+          AND dt_hora >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)
+          AND ultimo_tipo_alerta = 1;
     `;
     return database.executar(instrucaoSql, [idEmpresa]);
 }
 
-// Notificações - marcar como visto
+// Notificações - marcar como visto (UPDATE, não tem select, não virou view)
 function marcarVisto(idAlerta, visto) {
     var instrucaoSql = `
         UPDATE alerta 
