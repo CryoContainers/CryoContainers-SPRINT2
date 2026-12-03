@@ -99,7 +99,7 @@ INSERT INTO usuario (nome, email, cpf, telefone, senha, fk_empresa) VALUES
 ('Juliana Costa', 'juliana.costa@serraazul.com.br', '32165498700', NULL, 'hash_senha_juliana_321', 4);
 
 -- 3) viagem (ids 1 a 4)
-INSERT INTO viagem (local_origem, local_destino, dt_inicio, dt_final, status) VALUES
+INSERT INTO viagem (local_origem, local_destino, dt_inicio, dt_final, situacao) VALUES
 ('Santos - SP', 'Roterda - NL', '2026-10-01', '2026-10-25', 'Em andamento'),
 ('Paranagua - PR', 'Hamburgo - DE', '2026-11-05', '2026-11-28', 'Planejada'),
 ('Santos - SP', 'Antuerpia - BE', '2026-09-01', '2026-09-22', 'Finalizada'),
